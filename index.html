@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TeamChat - 同事聊天室</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+</head>
+<body>
+  <!-- 登录页 -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <i class="ri-chat-3-fill"></i>
+        <h1>TeamChat</h1>
+        <p>同事间的即时聊天室</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">用户名</label>
+          <input type="text" id="username" placeholder="输入你的昵称" required maxlength="20">
+        </div>
+        <div class="form-group">
+          <label for="avatar-color">头像颜色</label>
+          <div class="color-picker" id="avatar-color-picker">
+            <span class="color-option selected" data-color="#6C5CE7"></span>
+            <span class="color-option" data-color="#00B894"></span>
+            <span class="color-option" data-color="#E17055"></span>
+            <span class="color-option" data-color="#0984E3"></span>
+            <span class="color-option" data-color="#D63031"></span>
+            <span class="color-option" data-color="#FDCB6E"></span>
+            <span class="color-option" data-color="#E84393"></span>
+            <span class="color-option" data-color="#00CEC9"></span>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">进入聊天室</button>
+      </form>
+      <div class="firebase-config-hint">
+        <p><i class="ri-information-line"></i> 首次使用请配置 Firebase，见 README</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="app" class="app hidden">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="app-brand">
+          <i class="ri-chat-3-fill"></i>
+          <span>TeamChat</span>
+        </div>
+        <button class="btn-icon" id="btn-new-chat" title="新建聊天">
+          <i class="ri-edit-2-line"></i>
+        </button>
+      </div>
+
+      <div class="search-box">
+        <i class="ri-search-line"></i>
+        <input type="text" id="search-input" placeholder="搜索联系人或群组...">
+      </div>
+
+      <div class="chat-tabs">
+        <button class="tab active" data-tab="all">全部</button>
+        <button class="tab" data-tab="group">群聊</button>
+        <button class="tab" data-tab="private">私聊</button>
+      </div>
+
+      <div class="chat-list" id="chat-list">
+        <!-- 动态生成 -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-info" id="current-user-info">
+          <div class="avatar" id="current-user-avatar">我</div>
+          <span id="current-user-name">用户</span>
+        </div>
+        <button class="btn-icon" id="btn-settings" title="设置">
+          <i class="ri-settings-3-line"></i>
+        </button>
+        <button class="btn-icon" id="btn-logout" title="退出">
+          <i class="ri-logout-box-r-line"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 聊天主区域 -->
+    <main class="chat-main">
+      <!-- 空状态 -->
+      <div id="empty-state" class="empty-state">
+        <i class="ri-chat-smile-2-line"></i>
+        <h2>选择一个聊天开始</h2>
+        <p>从左侧列表选择群聊或私聊，或创建新的聊天</p>
+      </div>
+
+      <!-- 聊天视图 -->
+      <div id="chat-view" class="chat-view hidden">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <button class="btn-icon mobile-back" id="btn-mobile-back">
+              <i class="ri-arrow-left-line"></i>
+            </button>
+            <div class="avatar" id="chat-avatar">群</div>
+            <div class="chat-info">
+              <h3 id="chat-name">聊天名称</h3>
+              <span id="chat-status">在线</span>
+            </div>
+          </div>
+          <div class="chat-header-right">
+            <button class="btn-icon" id="btn-chat-info" title="聊天信息">
+              <i class="ri-information-line"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages-container">
+          <!-- 动态生成消息 -->
+        </div>
+
+        <div class="typing-indicator hidden" id="typing-indicator">
+          <span></span> 正在输入...
+        </div>
+
+        <div class="chat-input-area">
+          <div class="input-actions">
+            <button class="btn-icon" id="btn-emoji" title="表情">
+              <i class="ri-emotion-happy-line"></i>
+            </button>
+            <button class="btn-icon" id="btn-attach" title="附件">
+              <i class="ri-attachment-2"></i>
+            </button>
+            <button class="btn-icon" id="btn-image" title="发送图片">
+              <i class="ri-image-line"></i>
+            </button>
+          </div>
+          <div class="input-wrapper">
+            <textarea id="message-input" placeholder="输入消息..." rows="1"></textarea>
+          </div>
+          <button class="btn-send" id="btn-send" title="发送">
+            <i class="ri-send-plane-fill"></i>
+          </button>
+
+          <!-- 表情选择器 -->
+          <div class="emoji-picker hidden" id="emoji-picker">
+            <div class="emoji-tabs">
+              <button class="emoji-tab active" data-category="smileys">😀</button>
+              <button class="emoji-tab" data-category="gestures">👋</button>
+              <button class="emoji-tab" data-category="hearts">❤️</button>
+              <button class="emoji-tab" data-category="objects">🎉</button>
+              <button class="emoji-tab" data-category="food">🍕</button>
+              <button class="emoji-tab" data-category="nature">🌸</button>
+            </div>
+            <div class="emoji-grid" id="emoji-grid">
+              <!-- 动态生成 -->
+            </div>
+          </div>
+
+          <!-- 附件预览 -->
+          <div class="file-preview hidden" id="file-preview">
+            <div class="file-preview-content">
+              <i class="ri-file-3-line"></i>
+              <span id="file-preview-name">文件名</span>
+              <button class="btn-icon-sm" id="btn-remove-file"><i class="ri-close-line"></i></button>
+            </div>
+          </div>
+
+          <!-- 图片预览 -->
+          <div class="image-preview hidden" id="image-preview">
+            <img id="image-preview-img" src="" alt="">
+            <button class="btn-icon-sm" id="btn-remove-image"><i class="ri-close-line"></i></button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 聊天信息面板 -->
+    <aside class="info-panel hidden" id="info-panel">
+      <div class="info-panel-header">
+        <h3>聊天信息</h3>
+        <button class="btn-icon" id="btn-close-info"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="info-panel-body" id="info-panel-body">
+        <!-- 动态生成 -->
+      </div>
+    </aside>
+
+    <!-- 新建聊天弹窗 -->
+    <div class="modal hidden" id="new-chat-modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>新建聊天</h3>
+          <button class="btn-icon" id="btn-close-modal"><i class="ri-close-line"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-tabs">
+            <button class="tab active" data-modal-tab="private">私聊</button>
+            <button class="tab" data-modal-tab="group">群聊</button>
+          </div>
+          <div class="modal-tab-content active" id="modal-private">
+            <div class="search-box">
+              <i class="ri-search-line"></i>
+              <input type="text" id="search-users" placeholder="搜索在线用户...">
+            </div>
+            <div class="user-list" id="online-users-list">
+              <!-- 动态生成 -->
+            </div>
+          </div>
+          <div class="modal-tab-content" id="modal-group">
+            <div class="form-group">
+              <label for="group-name">群组名称</label>
+              <input type="text" id="group-name" placeholder="输入群组名称" maxlength="30">
+            </div>
+            <div class="form-group">
+              <label>选择成员</label>
+              <div class="user-list" id="group-members-list">
+                <!-- 动态生成 -->
+              </div>
+            </div>
+            <button class="btn-primary" id="btn-create-group">创建群聊</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏的文件输入 -->
+  <input type="file" id="file-input" hidden>
+  <input type="file" id="image-input" accept="image/*" hidden>
+
+  <!-- 图片查看器 -->
+  <div class="image-viewer hidden" id="image-viewer">
+    <div class="image-viewer-overlay"></div>
+    <img id="image-viewer-img" src="" alt="">
+    <button class="btn-icon image-viewer-close" id="btn-close-viewer"><i class="ri-close-line"></i></button>
+    <a class="image-viewer-download" id="image-viewer-download" download><i class="ri-download-line"></i></a>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/firebase-init.js"></script>
+  <script src="js/emojis.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
